@@ -2,9 +2,9 @@
 Contributors: muheyu
 Tags: backup, migration, restore, clone, database
 Requires at least: 5.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,10 @@ WP-CLI: `wp spinix backup`, `wp spinix restore <file>`, `wp spinix export-db`, `
 
 == Changelog ==
 
+= 1.0.2 =
+* Tested with WordPress 7.2. Checked against the PHP 8.6 changes (no deprecated functions are used).
+* Backups and restores now always use backslash escaping for database values, so text with backslashes (Windows paths, JSON, code snippets) stays identical on servers whose SQL mode includes NO_BACKSLASH_ESCAPES.
+
 = 1.0.1 =
 * Plugin renamed to "Spinix Migration & Backup" (the plugin folder and settings are unchanged).
 * Security hardening of the restore and rollback folders.
@@ -138,6 +142,9 @@ WP-CLI: `wp spinix backup`, `wp spinix restore <file>`, `wp spinix export-db`, `
 * Plain-English error messages with step-by-step fixes.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+WordPress 7.2 compatibility, plus safer handling of backslashes in database backups. Recommended for everyone.
 
 = 1.0.1 =
 New developer hooks. Recommended for everyone.

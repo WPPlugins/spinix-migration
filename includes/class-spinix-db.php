@@ -180,6 +180,35 @@ class Spinix_DB {
 	}
 
 	/**
+	 * Make sure backslash escaping is active for this connection.
+	 *
+	 * Backups store SQL with backslash escapes. On servers whose default SQL mode
+	 * includes NO_BACKSLASH_ESCAPES (WordPress only removes it from 7.2 on), values
+	 * would otherwise be escaped differently and backslashes could change between
+	 * backup and restore. Checked once per request.
+	 */
+	public static function backslash_escapes() {
+		static $done = false;
+		if ( $done ) {
+			return;
+		}
+		$done = true;
+		global $wpdb;
+		$mode = (string) $wpdb->get_var( 'SELECT @@SESSION.sql_mode' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( false === stripos( $mode, 'NO_BACKSLASH_ESCAPES' ) ) {
+			return;
+		}
+		$keep = array();
+		foreach ( explode( ',', $mode ) as $m ) {
+			$m = strtoupper( trim( $m ) );
+			if ( '' !== $m && 'NO_BACKSLASH_ESCAPES' !== $m && preg_match( '/^[A-Z_]+$/', $m ) ) {
+				$keep[] = $m;
+			}
+		}
+		$wpdb->query( $wpdb->prepare( 'SET SESSION sql_mode = %s', implode( ',', $keep ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
 	 * Escape a string for use inside single quotes.
 	 *
 	 * @param string $s String.
@@ -187,6 +216,7 @@ class Spinix_DB {
 	 */
 	public static function esc( $s ) {
 		global $wpdb;
+		self::backslash_escapes();
 		$dbh = self::dbh();
 		if ( $dbh ) {
 			return $dbh->real_escape_string( (string) $s );
