@@ -962,6 +962,8 @@
 					? 'Previous website restored'
 					: s.type === 'verify'
 						? 'Backup verified'
+						: s.type === 'repair'
+							? 'Backup repaired'
 						: s.type === 'export'
 							? 'Your download is ready'
 							: 'Backup complete',
@@ -1025,8 +1027,8 @@
 				})
 			);
 			startDownload('export', r.download);
-		} else if (s.type === 'verify') {
-			hero.appendChild(h('h3', null, 'The backup is intact'));
+		} else if (s.type === 'verify' || s.type === 'repair') {
+			hero.appendChild(h('h3', null, s.type === 'repair' ? 'The backup is repaired and ready to restore' : 'The backup is intact'));
 			hero.appendChild(h('p', null, r.summary));
 			m.foot.appendChild(
 				btn('Close', {
@@ -1887,6 +1889,20 @@
 						icon: 'shield',
 						onclick: function () {
 							verify(b);
+						}
+					})
+				);
+			}
+			if (!compact && b.status === 'invalid') {
+				acts.appendChild(
+					btn('Repair', {
+						cls: 'sm primary',
+						icon: 'shield',
+						title: 'Undo changes a domain change or search-and-replace made to this file',
+						onclick: function () {
+							startJob('repair', { file: b.name }).then(function () {
+								render();
+							});
 						}
 					})
 				);

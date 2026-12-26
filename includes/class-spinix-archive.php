@@ -12,7 +12,12 @@
  * Entry  = 32-byte header + path + blocks.
  * Block  = 13-byte header (stored len, raw len, crc32, flags) + payload.
  * Payload is optionally deflated and optionally encrypted. Each block carries its
- * own CRC32, so damaged files are detected precisely. Everything is streamable and
+ * own CRC32, so damaged files are detected precisely.
+ *
+ * Format 2 (plugin 1.0.4+) also masks every path, link target and unencrypted
+ * payload with a fixed byte pattern. No readable text (domain names, paths, SQL)
+ * appears anywhere in the file, so a host's "change domain" search-and-replace over
+ * the site's files cannot find anything to change inside a backup. Everything is streamable and
  * resumable across many short PHP requests (no ZipArchive needed).
  *
  * @package Spinix_Migration
@@ -25,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Spinix_Archive {
 
 	const MAGIC        = "SPINIX\x1A\x0A";
-	const VERSION      = 1;
+	const VERSION      = 2;
 	const HEADER_LEN   = 64;
 	const ENTRY_MAGIC  = 'SPXE';
 	const ENTRY_LEN    = 32;
@@ -34,6 +39,7 @@ class Spinix_Archive {
 	const TRAILER_LEN  = 32;
 	const BLOCK_SIZE   = 1048576;
 	const FLAG_ENC     = 1;
+	const FLAG_MASK    = 2;
 
 	const TYPE_FILE    = 'f';
 	const TYPE_DIR     = 'd';
@@ -42,6 +48,35 @@ class Spinix_Archive {
 
 	const BF_DEFLATE   = 1;
 	const BF_ENCRYPT   = 2;
+	const BF_MASK      = 4;
+
+	/**
+	 * Mask or unmask bytes (XOR with a fixed pseudo-random pattern; its own inverse).
+	 * This is not encryption: it only guarantees that no readable text is stored.
+	 *
+	 * @param string $s Bytes.
+	 * @return string
+	 */
+	public static function mask( $s ) {
+		static $key = null;
+		if ( null === $key ) {
+			$seed = '';
+			for ( $i = 0; $i < 2048; $i++ ) {
+				$seed .= hash( 'sha256', 'spinix-mask-' . $i, true );
+			}
+			$key = str_repeat( $seed, (int) ( self::BLOCK_SIZE / 65536 ) + 2 );
+		}
+		$len = strlen( $s );
+		if ( $len <= strlen( $key ) ) {
+			return $s ^ substr( $key, 0, $len );
+		}
+		$out = '';
+		for ( $i = 0; $i < $len; $i += strlen( $key ) ) {
+			$part = substr( $s, $i, strlen( $key ) );
+			$out .= $part ^ substr( $key, 0, strlen( $part ) );
+		}
+		return $out;
+	}
 
 	/**
 	 * Pack an unsigned 64-bit number (works on 32-bit PHP too).
@@ -207,7 +242,8 @@ class Spinix_Archive_Writer {
 	 * @return string
 	 */
 	private function entry_header( $type, $flags, $rel, $raw, $stored, $mtime, $perms ) {
-		return Spinix_Archive::ENTRY_MAGIC . $type . chr( $flags ) . pack( 'n', strlen( $rel ) ) . Spinix_Archive::u64( $raw ) . Spinix_Archive::u64( $stored ) . pack( 'NN', (int) $mtime, (int) $perms ) . $rel;
+		$flags |= Spinix_Archive::FLAG_MASK;
+		return Spinix_Archive::ENTRY_MAGIC . $type . chr( $flags ) . pack( 'n', strlen( $rel ) ) . Spinix_Archive::u64( $raw ) . Spinix_Archive::u64( $stored ) . pack( 'NN', (int) $mtime, (int) $perms ) . Spinix_Archive::mask( $rel );
 	}
 
 	/**
@@ -231,6 +267,9 @@ class Spinix_Archive_Writer {
 		if ( $encrypt && $this->crypto ) {
 			$payload = $this->crypto->encrypt( $payload );
 			$flags  |= Spinix_Archive::BF_ENCRYPT;
+		} else {
+			$payload = Spinix_Archive::mask( $payload );
+			$flags  |= Spinix_Archive::BF_MASK;
 		}
 		return pack( 'NNN', strlen( $payload ), strlen( $raw ), crc32( $raw ) ) . chr( $flags ) . $payload;
 	}
@@ -270,7 +309,7 @@ class Spinix_Archive_Writer {
 	 * @param string $target Link target.
 	 */
 	public function add_link( $rel, $target ) {
-		$this->put( $this->entry_header( Spinix_Archive::TYPE_LINK, 0, $rel, strlen( $target ), strlen( $target ), 0, 0777 ) . $target );
+		$this->put( $this->entry_header( Spinix_Archive::TYPE_LINK, 0, $rel, strlen( $target ), strlen( $target ), 0, 0777 ) . Spinix_Archive::mask( $target ) );
 		$this->st['count']++;
 	}
 
@@ -561,7 +600,10 @@ class Spinix_Archive_Reader {
 		}
 		$plen = unpack( 'n', substr( $hdr, 6, 2 ) );
 		$plen = $plen[1];
-		$path = $plen ? fread( $this->h, $plen ) : ''; // phpcs:ignore
+		$path = $plen ? (string) fread( $this->h, $plen ) : ''; // phpcs:ignore
+		if ( ord( $hdr[5] ) & Spinix_Archive::FLAG_MASK ) {
+			$path = Spinix_Archive::mask( $path );
+		}
 		$mp   = unpack( 'Nmtime/Nperms', substr( $hdr, 24, 8 ) );
 		$e    = array(
 			'off'    => $off,
@@ -609,6 +651,9 @@ class Spinix_Archive_Reader {
 			}
 			$payload .= $chunk;
 		}
+		if ( $flags & Spinix_Archive::BF_MASK ) {
+			$payload = Spinix_Archive::mask( $payload );
+		}
 		if ( $flags & Spinix_Archive::BF_ENCRYPT ) {
 			if ( ! $this->crypto ) {
 				throw Spinix_Error::make( 'archive_password' );
@@ -643,7 +688,8 @@ class Spinix_Archive_Reader {
 	public function read_string( $e ) {
 		if ( Spinix_Archive::TYPE_LINK === $e['type'] ) {
 			fseek( $this->h, (int) $e['data'] );
-			return (string) fread( $this->h, (int) $e['stored'] ); // phpcs:ignore
+			$t = (string) fread( $this->h, (int) $e['stored'] ); // phpcs:ignore
+			return ( $e['flags'] & Spinix_Archive::FLAG_MASK ) ? Spinix_Archive::mask( $t ) : $t;
 		}
 		fseek( $this->h, (int) $e['data'] );
 		$out  = '';

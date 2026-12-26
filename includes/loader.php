@@ -30,6 +30,8 @@ $spinix_classes = array(
 	'class-spinix-rollback-job.php',
 	'class-spinix-export-job.php',
 	'class-spinix-verify-job.php',
+	'class-spinix-repair.php',
+	'class-spinix-repair-job.php',
 	'class-spinix-uploader.php',
 	'class-spinix-scheduler.php',
 	'class-spinix-ajax.php',

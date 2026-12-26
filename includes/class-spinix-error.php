@@ -444,7 +444,23 @@ class Spinix_Error extends Exception {
 				'title'   => __( 'The backup file is damaged', 'spinix-migration' ),
 				'message' => __( 'Part of "{file}" failed its integrity check ({where}). The file was changed or damaged after it was created.', 'spinix-migration' ),
 				'fix'     => array(
-					__( 'Download the backup again from the original site and re-upload it (use BINARY mode in FTP).', 'spinix-migration' ),
+					__( 'Click "Repair". If your host changed the domain or ran a search-and-replace on the site files, Spinix can undo that change inside the backup.', 'spinix-migration' ),
+					__( 'Or download the backup again from the original site and re-upload it (use BINARY mode in FTP).', 'spinix-migration' ),
+				),
+			),
+			'repair_not_needed'      => array(
+				'title'   => __( 'This backup does not need repairing', 'spinix-migration' ),
+				'message' => __( 'The structure of "{file}" is fine, so there is nothing to repair.', 'spinix-migration' ),
+				'fix'     => array(
+					__( 'Use "Verify" to check every part of the backup.', 'spinix-migration' ),
+				),
+			),
+			'repair_failed'          => array(
+				'title'   => __( 'The backup could not be repaired', 'spinix-migration' ),
+				'message' => __( 'Spinix could not find the change that damaged "{file}". The original file has not been touched.', 'spinix-migration' ),
+				'fix'     => array(
+					__( 'If you know the old and new domain, run: wp spinix repair <file> --from=<new-domain> --to=<old-domain>', 'spinix-migration' ),
+					__( 'Or download the backup again from the original site and re-upload it (use BINARY mode in FTP).', 'spinix-migration' ),
 				),
 			),
 			'archive_password'       => array(

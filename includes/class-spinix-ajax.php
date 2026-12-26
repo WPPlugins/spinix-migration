@@ -362,6 +362,15 @@ class Spinix_Ajax {
 				$r->close();
 				$job = Spinix_Verify_Job::start( $opt, $force );
 				break;
+			case 'repair':
+				$opt = array(
+					'file' => sanitize_file_name( isset( $raw['file'] ) ? $raw['file'] : '' ),
+					'from' => '',
+					'to'   => '',
+				);
+				Spinix_Storage::backup_path( $opt['file'] );
+				$job = Spinix_Repair_Job::start( $opt, $force );
+				break;
 			default:
 				throw Spinix_Error::make( 'invalid_request', array( 'reason' => esc_html( 'Unknown operation.' ) ) );
 		}

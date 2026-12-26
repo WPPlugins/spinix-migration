@@ -61,6 +61,7 @@ abstract class Spinix_Job {
 			'rollback' => 'Spinix_Rollback_Job',
 			'export'   => 'Spinix_Export_Job',
 			'verify'   => 'Spinix_Verify_Job',
+			'repair'   => 'Spinix_Repair_Job',
 		);
 		$class = isset( $map[ $type ] ) ? $map[ $type ] : '';
 		/**
@@ -202,6 +203,7 @@ abstract class Spinix_Job {
 			'rollback' => __( 'Undo restore', 'spinix-migration' ),
 			'export'   => __( 'Export', 'spinix-migration' ),
 			'verify'   => __( 'Verify backup', 'spinix-migration' ),
+			'repair'   => __( 'Repair backup', 'spinix-migration' ),
 		);
 		$label  = isset( $labels[ $this->data['type'] ] ) ? $labels[ $this->data['type'] ] : $this->data['type'];
 		/**

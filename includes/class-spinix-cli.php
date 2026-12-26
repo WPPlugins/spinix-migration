@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI commands: wp spinix backup|restore|export-db|list|verify
+ * WP-CLI commands: wp spinix backup|restore|export-db|list|verify|repair
  *
  * @package Spinix_Migration
  */
@@ -52,11 +52,22 @@ class Spinix_CLI {
 	 * : Encrypt the backup.
 	 *
 	 * [--exclude-media]
+	 * : Leave out the media library (wp-content/uploads).
+	 *
 	 * [--exclude-plugins]
+	 * : Leave out plugins.
+	 *
 	 * [--exclude-themes]
+	 * : Leave out themes.
+	 *
 	 * [--exclude-db]
+	 * : Leave out the database.
+	 *
 	 * [--exclude-cache]
+	 * : Leave out cache folders.
+	 *
 	 * [--note=<note>]
+	 * : A note shown next to the backup.
 	 *
 	 * @param array $args  Args.
 	 * @param array $assoc Options.
@@ -91,7 +102,10 @@ class Spinix_CLI {
 	 * : Backup file name or path.
 	 *
 	 * [--password=<password>]
+	 * : Password of an encrypted backup.
+	 *
 	 * [--yes]
+	 * : Do not ask for confirmation.
 	 *
 	 * @param array $args  Args.
 	 * @param array $assoc Options.
@@ -133,6 +147,7 @@ class Spinix_CLI {
 	 * ## OPTIONS
 	 *
 	 * [--gzip]
+	 * : Compress the .sql file with gzip.
 	 *
 	 * @subcommand export-db
 	 * @param array $args  Args.
@@ -184,6 +199,7 @@ class Spinix_CLI {
 	 * : Backup file name.
 	 *
 	 * [--password=<password>]
+	 * : Password of an encrypted backup.
 	 *
 	 * @param array $args  Args.
 	 * @param array $assoc Options.
@@ -195,6 +211,39 @@ class Spinix_CLI {
 					array(
 						'file'     => $args[0],
 						'password' => isset( $assoc['password'] ) ? $assoc['password'] : '',
+					)
+				)
+			);
+		} catch ( Spinix_Error $e ) {
+			WP_CLI::error( $e->getMessage() );
+			return;
+		}
+		WP_CLI::success( $s['result']['summary'] );
+	}
+
+	/**
+	 * Repair a backup that a domain change or search-and-replace tool rewrote.
+	 *
+	 * <file>
+	 * : Backup file name.
+	 *
+	 * [--from=<text>]
+	 * : Text the tool wrote into the backup (usually the new domain). Detected automatically when omitted.
+	 *
+	 * [--to=<text>]
+	 * : Original text (usually the old domain).
+	 *
+	 * @param array $args  Args.
+	 * @param array $assoc Options.
+	 */
+	public function repair( $args, $assoc ) {
+		try {
+			$s = $this->drive(
+				Spinix_Repair_Job::start(
+					array(
+						'file' => $args[0],
+						'from' => isset( $assoc['from'] ) ? (string) $assoc['from'] : '',
+						'to'   => isset( $assoc['to'] ) ? (string) $assoc['to'] : '',
 					)
 				)
 			);

@@ -4,7 +4,7 @@ Tags: backup, migration, restore, clone, database
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ The plugin includes no third-party libraries. To change the interface, edit thes
 
 == Frequently Asked Questions ==
 
+= My host changed my domain and now my backups say "Not valid". What do I do? =
+Some hosting control panels replace the old domain with the new one in every file of the site, including inside backup files. Click "Repair" next to the backup: Spinix puts the original domain back and checks every part of the file before it replaces it. If the repair does not work, the file is left exactly as it was. Backups made with version 1.0.4 or later cannot be affected this way, because they contain no readable text for such tools to change.
+
 = Where are backups stored? =
 In `wp-content/spinix-backups/`. The folder is protected against direct downloads (.htaccess, web.config, index files and unguessable file names). Downloads always go through an authenticated WordPress request.
 
@@ -115,6 +118,12 @@ WP-CLI: `wp spinix backup`, `wp spinix restore <file>`, `wp spinix export-db`, `
 
 == Changelog ==
 
+= 1.0.4 =
+* Backups are now safe from a host's "change domain" or search-and-replace tool. New backups contain no readable text (domains, paths or data), so such tools find nothing to change and the backup stays valid.
+* New "Repair" button for older backups that a domain change damaged (shown as "Not valid"). It undoes the change, checks every part of the file, and only then replaces it. Also available as `wp spinix repair <file>`.
+* WP-CLI: options such as --exclude-media, --note and --yes are now accepted.
+* Backups made with 1.0.4 need Spinix 1.0.4 or later to restore. Older backups still restore as before.
+
 = 1.0.3 =
 * The WordPress admin menu now shows the full plugin name, "Spinix Migration & Backup", instead of "Spinix".
 * Tested with WordPress 7.2.
@@ -146,6 +155,9 @@ WP-CLI: `wp spinix backup`, `wp spinix restore <file>`, `wp spinix export-db`, `
 * Plain-English error messages with step-by-step fixes.
 
 == Upgrade Notice ==
+
+= 1.0.4 =
+Protects backups from hosting "change domain" tools and adds a Repair button for older backups they damaged. Strongly recommended.
 
 = 1.0.3 =
 The admin menu now shows the full plugin name.
