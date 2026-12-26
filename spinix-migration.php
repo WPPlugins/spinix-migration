@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Spinix Migration & Backup
  * Description:       Fast, safe backup, migration and restore for WordPress. One-file .spinix backups, automatic domain change, safe atomic restore with undo, database dumps and plugin/theme/file ZIP downloads.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Spinix Technologies Ltd
@@ -23,7 +23,7 @@ if ( defined( 'SPINIX_VERSION' ) ) {
 	return;
 }
 
-define( 'SPINIX_VERSION', '1.0.2' );
+define( 'SPINIX_VERSION', '1.0.3' );
 define( 'SPINIX_FILE', __FILE__ );
 define( 'SPINIX_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SPINIX_URL', plugin_dir_url( __FILE__ ) );

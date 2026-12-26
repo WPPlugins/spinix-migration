@@ -64,7 +64,7 @@ class Spinix_Admin {
 			'spinix_branding',
 			array(
 				'name'        => 'Spinix Migration & Backup',
-				'menu'        => 'Spinix',
+				'menu'        => 'Spinix Migration &amp; Backup',
 				'tagline'     => __( 'Backup · Migrate · Restore', 'spinix-migration' ),
 				'logo'        => '',
 				'menu_icon'   => self::icon(),
